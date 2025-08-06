@@ -36,16 +36,16 @@ export default function FaceRecognition() {
   const user = auth.currentUser;
 
 
-  cconst [classes, setClasses] = useState<any[]>([]);
-    useEffect(() => {
-      if (!user) return;
-      const fetchClasses = async () => {
-        const q = query(collection(db, "classes"), where("facultyId", "==", user.uid));
-        const querySnapshot = await getDocs(q);
-        setClasses(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      };
-      fetchClasses();
-    }, [user]);
+  const [classes, setClasses] = useState<any[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    const fetchClasses = async () => {
+      const q = query(collection(db, "classes"), where("facultyId", "==", user.uid));
+      const querySnapshot = await getDocs(q);
+      setClasses(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    };
+    fetchClasses();
+  }, [user]);
 
 
   const [enrollments, setEnrollments] = useState<any[]>([]);
@@ -116,7 +116,7 @@ export default function FaceRecognition() {
       // Create attendance record in Firestore
       const attendanceDoc = await addDoc(collection(db, "attendance"), {
         classId: selectedClassId,
-        facultyId: user.uid,
+        facultyId: user?.uid,
         date: new Date().toISOString(),
         location: location.latitude && location.longitude 
           ? `${location.latitude.toFixed(6)}, ${location.longitude.toFixed(6)}`
@@ -174,14 +174,14 @@ export default function FaceRecognition() {
   const selectedClass = classes?.find((c: any) => c.id === selectedClassId);
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-blue-900 dark:to-purple-900 min-h-screen">
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Camera Interface */}
         <div className="xl:col-span-2">
-          <Card>
-            <div className="p-6 border-b border-border">
+          <Card className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-lg border-0 shadow-2xl">
+            <div className="p-6 border-b border-border/50 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-t-lg">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold">Camera Feed</h3>
+                <h3 className="text-xl font-bold">Camera Feed</h3>
                 <div className="flex items-center space-x-2 text-sm">
                   {isProcessing ? (
                     <>
@@ -240,9 +240,9 @@ export default function FaceRecognition() {
         {/* Controls and Results */}
         <div className="space-y-6">
           {/* Class Selection */}
-          <Card>
-            <div className="p-6 border-b border-border">
-              <h3 className="text-lg font-semibold">Class Selection</h3>
+          <Card className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-lg border-0 shadow-2xl">
+            <div className="p-6 border-b border-border/50 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg">
+              <h3 className="text-xl font-bold">Class Selection</h3>
             </div>
             <CardContent className="p-6 space-y-4">
               <div>
@@ -289,9 +289,9 @@ export default function FaceRecognition() {
           </Card>
 
           {/* Recognition Results */}
-          <Card>
-            <div className="p-6 border-b border-border">
-              <h3 className="text-lg font-semibold">Recognition Results</h3>
+          <Card className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-lg border-0 shadow-2xl">
+            <div className="p-6 border-b border-border/50 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-t-lg">
+              <h3 className="text-xl font-bold">Recognition Results</h3>
             </div>
             <CardContent className="p-6">
               {recognitionResults.length === 0 ? (
@@ -374,11 +374,11 @@ export default function FaceRecognition() {
               {recognitionResults.length > 0 && (
                 <Button
                   onClick={handleSaveAttendance}
-                  disabled={createAttendanceMutation.isPending}
-                  className="w-full mt-4"
+                  disabled={isProcessing}
+                  className="w-full mt-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium shadow-lg transition-all duration-200"
                   data-testid="button-save-attendance"
                 >
-                  {createAttendanceMutation.isPending ? (
+                  {isProcessing ? (
                     "Saving..."
                   ) : (
                     <>

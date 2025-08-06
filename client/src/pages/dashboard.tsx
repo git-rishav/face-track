@@ -26,14 +26,14 @@ function StatCard({ title, value, icon: Icon, className }: {
   className?: string;
 }) {
   return (
-    <Card className={`stats-card ${className}`}>
+    <Card className="group stats-card hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 border-0 bg-gradient-to-br from-white to-gray-50 dark:from-gray-900 dark:to-gray-800">
       <CardContent className="flex items-center p-6">
-        <div className={`p-3 rounded-lg mr-4 ${className}`}>
-          <Icon className="w-6 h-6" />
+        <div className={`p-4 rounded-xl mr-4 shadow-lg transition-transform duration-300 group-hover:scale-110 ${className}`}>
+          <Icon className="w-7 h-7" />
         </div>
         <div>
-          <p className="text-sm font-medium text-muted-foreground">{title}</p>
-          <p className="text-2xl font-bold text-foreground" data-testid={`stat-${title.toLowerCase().replace(/\s+/g, '-')}`}>
+          <p className="text-sm font-medium text-muted-foreground mb-1">{title}</p>
+          <p className="text-3xl font-bold text-foreground transition-all duration-300 group-hover:scale-105" data-testid={`stat-${title.toLowerCase().replace(/\s+/g, '-')}`}>
             {value}
           </p>
         </div>
@@ -112,33 +112,33 @@ export default function Dashboard() {
           title="Active Classes"
           value={stats?.activeClasses || 0}
           icon={GraduationCap}
-          className="bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
+          className="bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-blue-200 dark:shadow-blue-900/20"
         />
         <StatCard
           title="Total Students"
           value={stats?.totalStudents || 0}
           icon={Users}
-          className="bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400"
+          className="bg-gradient-to-br from-green-500 to-emerald-600 text-white shadow-green-200 dark:shadow-green-900/20"
         />
         <StatCard
           title="Avg. Attendance"
           value={`${stats?.averageAttendance || 0}%`}
           icon={Percent}
-          className="bg-yellow-50 dark:bg-yellow-900/20 text-yellow-600 dark:text-yellow-400"
+          className="bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-amber-200 dark:shadow-amber-900/20"
         />
         <StatCard
           title="Classes Today"
           value={stats?.classesToday || 0}
           icon={CalendarCheck}
-          className="bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400"
+          className="bg-gradient-to-br from-purple-500 to-violet-600 text-white shadow-purple-200 dark:shadow-purple-900/20"
         />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Recent Activity */}
-        <Card className="xl:col-span-2">
-          <div className="p-6 border-b border-border">
-            <h3 className="text-lg font-semibold">Recent Activity</h3>
+        <Card className="xl:col-span-2 bg-gradient-to-br from-white via-gray-50 to-blue-50 dark:from-gray-900 dark:via-gray-800 dark:to-blue-900/20 border-0 shadow-xl">
+          <div className="p-6 border-b border-border/50 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-t-lg">
+            <h3 className="text-xl font-bold">Recent Activity</h3>
           </div>
           <CardContent className="p-6 space-y-6">
             <div className="flex items-start space-x-4">
@@ -179,35 +179,35 @@ export default function Dashboard() {
         {/* Quick Actions & Today's Schedule */}
         <div className="space-y-6">
           {/* Quick Actions */}
-          <Card>
-            <div className="p-6 border-b border-border">
-              <h3 className="text-lg font-semibold">Quick Actions</h3>
+          <Card className="bg-gradient-to-br from-white via-purple-50 to-pink-50 dark:from-gray-900 dark:via-purple-900/20 dark:to-pink-900/20 border-0 shadow-xl">
+            <div className="p-6 border-b border-border/50 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-t-lg">
+              <h3 className="text-xl font-bold">Quick Actions</h3>
             </div>
             <CardContent className="p-6 space-y-4">
               <Link href="/recognition">
-                <Button className="w-full justify-start bg-primary hover:bg-primary/90" data-testid="button-take-attendance">
-                  <Camera className="w-4 h-4 mr-3" />
+                <Button className="w-full justify-start bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg transition-all duration-200 transform hover:scale-105" data-testid="button-take-attendance">
+                  <Camera className="w-5 h-5 mr-3" />
                   Take Attendance
                 </Button>
               </Link>
               
               <Link href="/classes">
-                <Button variant="outline" className="w-full justify-start" data-testid="button-create-class">
-                  <Plus className="w-4 h-4 mr-3" />
+                <Button className="w-full justify-start bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-lg transition-all duration-200 transform hover:scale-105" data-testid="button-create-class">
+                  <Plus className="w-5 h-5 mr-3" />
                   Create New Class
                 </Button>
               </Link>
               
               <Link href="/students">
-                <Button variant="outline" className="w-full justify-start" data-testid="button-register-student">
-                  <UserPlus className="w-4 h-4 mr-3" />
+                <Button className="w-full justify-start bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white shadow-lg transition-all duration-200 transform hover:scale-105" data-testid="button-register-student">
+                  <UserPlus className="w-5 h-5 mr-3" />
                   Register Student
                 </Button>
               </Link>
               
               <Link href="/attendance">
-                <Button variant="outline" className="w-full justify-start" data-testid="button-export-reports">
-                  <Download className="w-4 h-4 mr-3" />
+                <Button className="w-full justify-start bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white shadow-lg transition-all duration-200 transform hover:scale-105" data-testid="button-export-reports">
+                  <Download className="w-5 h-5 mr-3" />
                   Export Reports
                 </Button>
               </Link>
@@ -215,9 +215,9 @@ export default function Dashboard() {
           </Card>
 
           {/* Today's Schedule */}
-          <Card>
-            <div className="p-6 border-b border-border">
-              <h3 className="text-lg font-semibold">Today's Schedule</h3>
+          <Card className="bg-gradient-to-br from-white via-green-50 to-emerald-50 dark:from-gray-900 dark:via-green-900/20 dark:to-emerald-900/20 border-0 shadow-xl">
+            <div className="p-6 border-b border-border/50 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg">
+              <h3 className="text-xl font-bold">Today's Schedule</h3>
             </div>
             <CardContent className="p-6 space-y-4">
               {classes && classes.length > 0 ? (

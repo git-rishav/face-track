@@ -45,14 +45,14 @@ export default function Login({ onLogin }: LoginProps) {
 
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-gray-900 dark:via-blue-900 dark:to-purple-900 p-4">
+      <Card className="w-full max-w-md bg-white/90 dark:bg-gray-900/90 backdrop-blur-lg border-0 shadow-2xl">
         <CardHeader className="text-center">
-          <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4">
-            <GraduationCap className="w-8 h-8 text-primary-foreground" />
+          <div className="w-20 h-20 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl animate-pulse">
+            <GraduationCap className="w-10 h-10 text-white" />
           </div>
-          <CardTitle className="text-2xl font-bold"> Face-Track </CardTitle>
-          <p className="text-muted-foreground">Faculty Portal Login</p>
+          <CardTitle className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Face-Track</CardTitle>
+          <p className="text-muted-foreground text-lg">Faculty Portal Login</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -85,7 +85,7 @@ export default function Login({ onLogin }: LoginProps) {
 
             <Button
               type="submit"
-              className="w-full"
+              className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold py-3 shadow-lg transition-all duration-200 transform hover:scale-105"
               disabled={loading}
               data-testid="button-login"
             >
@@ -94,10 +94,10 @@ export default function Login({ onLogin }: LoginProps) {
             </Button>
           </form>
 
-          <div className="mt-6 p-4 bg-muted/50 rounded-lg">
-            <p className="text-sm text-muted-foreground mb-2">Demo Credentials:</p>
-            <p className="text-sm font-mono">Username: faculty@ecample.com</p>
-            <p className="text-sm font-mono">Password: password123</p>
+          <div className="mt-6 p-4 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+            <p className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-2">Demo Credentials:</p>
+            <p className="text-sm font-mono text-blue-700 dark:text-blue-300">Username: faculty@example.com</p>
+            <p className="text-sm font-mono text-blue-700 dark:text-blue-300">Password: password123</p>
           </div>
         </CardContent>
       </Card>

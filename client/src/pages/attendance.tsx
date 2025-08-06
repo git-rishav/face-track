@@ -68,7 +68,7 @@ export default function Attendance() {
       records = querySnapshot.docs
         .map(doc => ({ id: doc.id, ...doc.data() }))
         // Now filter by date in JS (date filtering in Firestore for ranges requires compound indexes)
-        .filter(record => {
+        .filter((record: any) => {
           const recordDate = record.date ? new Date(record.date) : null;
           const from = fromDate ? new Date(fromDate) : null;
           const to = toDate ? new Date(toDate) : null;
@@ -82,7 +82,7 @@ export default function Attendance() {
 
     // Fetch classes
     const fetchClasses = async () => {
-      const q = query(collection(db, "classes"), where("facultyId", "==", user.uid));
+      const q = query(collection(db, "classes"), where("facultyId", "==", user?.uid));
       const querySnapshot = await getDocs(q);
       setClasses(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     };
@@ -95,12 +95,32 @@ export default function Attendance() {
 
   const handleExportCSV = async () => {
     try {
-      await exportAttendanceData({
-        facultyId: user.id,
-        classId: classFilter !== 'all' ? classFilter : undefined,
-        fromDate: fromDate || undefined,
-        toDate: toDate || undefined,
+      // Create CSV content
+      const csvContent = attendanceRecords.map((record: any) => {
+        const classData = classes.find((c: any) => c.id === record.classId);
+        return [
+          new Date(record.date).toLocaleDateString(),
+          classData?.courseCode || 'Unknown',
+          record.presentCount || 0,
+          record.totalStudents || 0,
+          `${Math.round(((record.presentCount || 0) / (record.totalStudents || 1)) * 100)}%`
+        ].join(',');
       });
+      
+      const csvHeader = 'Date,Class,Present,Total,Attendance Rate\n';
+      const csvData = csvHeader + csvContent.join('\n');
+      
+      // Download CSV
+      const blob = new Blob([csvData], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = 'attendance-report.csv';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
       
       toast({
         title: "Export successful",
@@ -115,7 +135,7 @@ export default function Attendance() {
     }
   };
 
-  if (oading) {
+  if (loading) {
     return (
       <div className="p-6">
         <div className="space-y-4">
@@ -140,25 +160,24 @@ export default function Attendance() {
   }
 
   return (
-    <div className="p-6">
+    <div className="p-6 bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-blue-900 dark:to-purple-900 min-h-screen">
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-center mb-8">
         <div>
-          <h2 className="text-2xl font-bold">Attendance Records</h2>
-          <p className="text-muted-foreground">View and manage attendance data</p>
+          <h2 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Attendance Records</h2>
+          <p className="text-muted-foreground text-lg">View and manage attendance data</p>
         </div>
         <div className="flex space-x-3">
           <Button 
             onClick={handleExportCSV}
-            variant="outline"
+            className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg transition-all duration-200 transform hover:scale-105"
             data-testid="button-export-csv"
-            className="bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border-green-200 dark:border-green-800 hover:bg-green-100 dark:hover:bg-green-900/30"
           >
             <Download className="w-4 h-4 mr-2" />
             Export CSV
           </Button>
           <Link href="/recognition">
-            <Button data-testid="button-take-attendance-main">
+            <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg transition-all duration-200 transform hover:scale-105" data-testid="button-take-attendance-main">
               <Camera className="w-4 h-4 mr-2" />
               Take Attendance
             </Button>
@@ -167,7 +186,7 @@ export default function Attendance() {
       </div>
 
       {/* Filters */}
-      <Card className="mb-6">
+      <Card className="mb-6 bg-white/90 dark:bg-gray-900/90 backdrop-blur-lg border-0 shadow-xl">
         <CardContent className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
