@@ -1,6 +1,5 @@
-import { useState } from "react";
 import { useState, useEffect } from "react";
-import { db, auth } from "../../firebase";
+import { db, auth } from "../../../firebase";
 import { collection, query, where, getDocs } from "firebase/firestore";
 
 import { Card, CardContent } from "@/components/ui/card";

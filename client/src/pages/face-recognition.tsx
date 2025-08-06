@@ -1,4 +1,3 @@
-import { useState, useCallback } from "react";
 import { useState, useCallback, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,7 +22,7 @@ import {
 import { detectFaces, matchFacesToStudents, type RecognitionMatch } from "@/lib/face-recognition";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { useToast } from "@/hooks/use-toast";
-import { db, auth } from "../../firebase";
+import { db, auth } from "../../../firebase";
 import { collection, query, where, getDocs,addDoc } from "firebase/firestore"
 
 export default function FaceRecognition() {
@@ -128,8 +127,7 @@ export default function FaceRecognition() {
         recognitionData: recognitionResults,
       });
 
-      // Prepare entries for present and absent students
-      const presentStudents = recognitionResults.filter(r => r.status === 'present');
+      // Prepare entries for present and absent students  
       const entries = presentStudents.map(r => ({
         attendanceId: attendanceDoc.id,
         studentId: r.student.id,
@@ -145,7 +143,7 @@ export default function FaceRecognition() {
             attendanceId: attendanceDoc.id,
             studentId: e.student.id,
             status: 'absent',
-            confidence: null,
+            confidence: 0,
           }));
         entries.push(...absentEntries);
       }
@@ -154,26 +152,6 @@ export default function FaceRecognition() {
       for (const entry of entries) {
         await addDoc(collection(db, "attendanceEntries"), entry);
       }
-
-
-      // Add absent entries for students not detected
-      if (enrollments) {
-        const presentStudentIds = new Set(presentStudents.map(s => s.student.id));
-        const absentEntries = enrollments
-          .filter((e: any) => !presentStudentIds.has(e.student.id))
-          .map((e: any) => ({
-            studentId: e.student.id,
-            status: 'absent',
-            confidence: null,
-          }));
-        
-        entries.push(...absentEntries);
-      }
-
-      await createAttendanceEntriesMutation.mutateAsync({
-        recordId: attendanceRecord.id,
-        entries,
-      });
 
       toast({
         title: "Attendance saved",

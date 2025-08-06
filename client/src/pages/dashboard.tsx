@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { db, auth } from "../../firebase";
+import { db, auth } from "../../../firebase";
 import { collection, query, where, getDocs } from "firebase/firestore";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -42,6 +42,7 @@ function StatCard({ title, value, icon: Icon, className }: {
   );
 }
 
+export default function Dashboard() {
   const user = auth.currentUser;
 
   const [stats, setStats] = useState<any>({});
@@ -60,14 +61,14 @@ function StatCard({ title, value, icon: Icon, className }: {
 
       setStats({
         activeClasses: classArray.length,
-        totalStudents: classArray.reduce((acc, cur) => acc + (cur.enrollmentCount || 0), 0),
+        totalStudents: classArray.reduce((acc, cur: any) => acc + (cur.enrollmentCount || 0), 0),
         averageAttendance: 
           classArray.length > 0 
             ? Math.round(
-                classArray.reduce((acc, cur) => acc + (cur.averageAttendance || 0), 0) / classArray.length
+                classArray.reduce((acc, cur: any) => acc + (cur.averageAttendance || 0), 0) / classArray.length
               )
             : 0,
-        classesToday: classArray.filter(cls => {
+        classesToday: classArray.filter((cls: any) => {
           // adjust this for your weekday format if needed
           const today = new Date().toLocaleDateString('en-US', { weekday: 'short' });
           return cls.days && cls.days.includes(today);

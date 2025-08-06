@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { db, auth } from "../../firebase"; // adjust path if your Classes.tsx is elsewhere
+import { db, auth } from "../../../firebase"; // adjust path if your Classes.tsx is elsewhere
 import { collection, query, where, getDocs } from "firebase/firestore";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
