@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
-import { db, auth } from "../../../firebase";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { useQuery } from "@tanstack/react-query";
+import { auth } from "../../../firebase";
+import { apiRequest } from "@/lib/queryClient";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,41 +45,17 @@ function StatCard({ title, value, icon: Icon, className }: {
 export default function Dashboard() {
   const user = auth.currentUser;
 
-  const [stats, setStats] = useState<any>({});
-  const [statsLoading, setStatsLoading] = useState(true);
-  const [classes, setClasses] = useState<any[]>([]);
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ['/api/dashboard/stats', user?.uid],
+    queryFn: () => apiRequest('GET', `/api/dashboard/stats?facultyId=${user?.uid || 'faculty-1'}`).then(res => res.json()),
+    enabled: !!user,
+  });
 
-  useEffect(() => {
-    if (!user) return;
-    setStatsLoading(true);
-
-    const fetchClasses = async () => {
-      const q = query(collection(db, "classes"), where("facultyId", "==", user.uid));
-      const querySnapshot = await getDocs(q);
-      const classArray = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setClasses(classArray);
-
-      setStats({
-        activeClasses: classArray.length,
-        totalStudents: classArray.reduce((acc, cur: any) => acc + (cur.enrollmentCount || 0), 0),
-        averageAttendance: 
-          classArray.length > 0 
-            ? Math.round(
-                classArray.reduce((acc, cur: any) => acc + (cur.averageAttendance || 0), 0) / classArray.length
-              )
-            : 0,
-        classesToday: classArray.filter((cls: any) => {
-          // adjust this for your weekday format if needed
-          const today = new Date().toLocaleDateString('en-US', { weekday: 'short' });
-          return cls.days && cls.days.includes(today);
-        }).length,
-      });
-
-      setStatsLoading(false);
-    };
-
-    fetchClasses();
-  }, [user]);
+  const { data: classes } = useQuery({
+    queryKey: ['/api/classes', user?.uid],
+    queryFn: () => apiRequest('GET', `/api/classes?facultyId=${user?.uid || 'faculty-1'}`).then(res => res.json()),
+    enabled: !!user,
+  });
 
 
   if (statsLoading) {

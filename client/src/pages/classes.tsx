@@ -1,6 +1,9 @@
-import { useState, useEffect } from "react";
-import { db, auth } from "../../../firebase"; // adjust path if your Classes.tsx is elsewhere
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { auth } from "../../../firebase";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { type InsertClass } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,24 +22,37 @@ import { Link } from "wouter";
 export default function Classes() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const user = auth.currentUser;
+  const { toast } = useToast();
+
+  const { data: classes, isLoading } = useQuery({
+    queryKey: ['/api/classes', user?.uid],
+    queryFn: () => apiRequest('GET', `/api/classes?facultyId=${user?.uid || 'faculty-1'}`).then(res => res.json()),
+    enabled: !!user,
+  });
+
+  const deleteClassMutation = useMutation({
+    mutationFn: async (classId: string) => {
+      const response = await apiRequest('DELETE', `/api/classes/${classId}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/classes'] });
+      toast({
+        title: "Success",
+        description: "Class deleted successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete class",
+        variant: "destructive",
+      });
+    },
+  });
 
 
-  const [classes, setClasses] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!user) return;
-    const fetchClasses = async () => {
-      const q = query(collection(db, "classes"), where("facultyId", "==", user.uid));
-      const querySnapshot = await getDocs(q);
-      setClasses(querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
-      setLoading(false);
-    };
-    fetchClasses();
-  }, [user]);
-
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -114,7 +130,13 @@ export default function Classes() {
                     <Button variant="ghost" size="icon" data-testid={`button-edit-${cls.id}`}>
                       <Edit2 className="w-4 h-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" data-testid={`button-delete-${cls.id}`}>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      onClick={() => deleteClassMutation.mutate(cls.id)}
+                      disabled={deleteClassMutation.isPending}
+                      data-testid={`button-delete-${cls.id}`}
+                    >
                       <Trash2 className="w-4 h-4 text-red-500" />
                     </Button>
                   </div>

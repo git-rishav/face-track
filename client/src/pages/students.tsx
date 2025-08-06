@@ -1,6 +1,9 @@
-import { useState, useEffect } from "react";
-import { db, auth } from "../../../firebase";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { auth } from "../../../firebase";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { type InsertStudent } from "@shared/schema";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,35 +40,40 @@ export default function Students() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClass, setSelectedClass] = useState("all");
   const user = auth.currentUser;
+  const { toast } = useToast();
 
+  const { data: students, isLoading: studentsLoading } = useQuery({
+    queryKey: ['/api/students', user?.uid],
+    queryFn: () => apiRequest('GET', `/api/students?facultyId=${user?.uid || 'faculty-1'}`).then(res => res.json()),
+    enabled: !!user,
+  });
 
-  const [students, setStudents] = useState<any[]>([]);
-  const [classes, setClasses] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: classes } = useQuery({
+    queryKey: ['/api/classes', user?.uid],
+    queryFn: () => apiRequest('GET', `/api/classes?facultyId=${user?.uid || 'faculty-1'}`).then(res => res.json()),
+    enabled: !!user,
+  });
 
-  useEffect(() => {
-    if (!user) return;
-
-    setLoading(true);
-
-    // Fetch students
-    const fetchStudents = async () => {
-      const q = query(collection(db, "students"), where("facultyId", "==", user.uid));
-      const querySnapshot = await getDocs(q);
-      setStudents(querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
-      setLoading(false);
-    };
-
-    // Fetch classes
-    const fetchClasses = async () => {
-      const q = query(collection(db, "classes"), where("facultyId", "==", user.uid));
-      const querySnapshot = await getDocs(q);
-      setClasses(querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
-    };
-
-    fetchStudents();
-    fetchClasses();
-  }, [user]);
+  const deleteStudentMutation = useMutation({
+    mutationFn: async (studentId: string) => {
+      const response = await apiRequest('DELETE', `/api/students/${studentId}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/students'] });
+      toast({
+        title: "Success",
+        description: "Student deleted successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error", 
+        description: "Failed to delete student",
+        variant: "destructive",
+      });
+    },
+  });
 
 
   const filteredStudents = students?.filter((student: any) => {
@@ -81,7 +89,7 @@ export default function Students() {
     return matchesSearch && matchesClass;
   }) || [];
 
-  if (loading) {
+  if (studentsLoading) {
     return (
       <div className="p-6">
         <div className="space-y-4">
@@ -243,6 +251,8 @@ export default function Students() {
                         <Button 
                           variant="ghost" 
                           size="icon"
+                          onClick={() => deleteStudentMutation.mutate(student.id)}
+                          disabled={deleteStudentMutation.isPending}
                           data-testid={`button-delete-student-${student.id}`}
                         >
                           <Trash2 className="w-4 h-4 text-red-500" />
