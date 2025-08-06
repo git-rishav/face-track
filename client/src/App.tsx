@@ -1,6 +1,4 @@
-import { db } from "../firebase";
-
-
+import { db } from "../../firebase";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -17,6 +15,8 @@ import NotFound from "@/pages/not-found";
 import Sidebar from "@/components/layout/sidebar";
 import Header from "@/components/layout/header";
 import { useState, useEffect } from "react";
+import { onAuthStateChanged, User } from "firebase/auth";
+import { auth } from "../../firebase";
 
 function ProtectedLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -36,10 +36,6 @@ function Router() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  import { onAuthStateChanged, User } from "firebase/auth";
-  import { auth } from "../firebase"; // use correct path (adjust if needed)
-
-  // Inside Router()...
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
