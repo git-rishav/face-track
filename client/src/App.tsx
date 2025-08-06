@@ -1,4 +1,4 @@
-import { db } from "../../firebase";
+
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -17,6 +17,7 @@ import Header from "@/components/layout/header";
 import { useState, useEffect } from "react";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { auth } from "../../firebase";
+import { db } from "/..firebase";
 
 function ProtectedLayout({ children }: { children: React.ReactNode }) {
   return (
