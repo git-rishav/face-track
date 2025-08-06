@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { db, auth } from "../../firebase"; // adjust path if needed
+import { collection, query, where, getDocs } from "firebase/firestore";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,25 +39,59 @@ export default function Attendance() {
   const [toDate, setToDate] = useState("");
   const { toast } = useToast();
 
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const user = auth.currentUser;
 
-  const { data: attendanceRecords, isLoading } = useQuery({
-    queryKey: ['/api/attendance', classFilter, fromDate, toDate],
-    queryFn: () => {
-      const params = new URLSearchParams();
-      params.append('facultyId', user.id);
-      if (classFilter !== 'all') params.append('classId', classFilter);
-      if (fromDate) params.append('fromDate', fromDate);
-      if (toDate) params.append('toDate', toDate);
-      
-      return fetch(`/api/attendance?${params}`).then(res => res.json());
-    },
-  });
 
-  const { data: classes } = useQuery({
-    queryKey: ['/api/classes'],
-    queryFn: () => fetch(`/api/classes?facultyId=${user.id}`).then(res => res.json()),
-  });
+  const [attendanceRecords, setAttendanceRecords] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [classes, setClasses] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    setLoading(true);
+
+    // Fetch attendance records
+    const fetchAttendance = async () => {
+      let attendanceQuery = query(
+        collection(db, "attendance"),
+        where("facultyId", "==", user.uid)
+      );
+
+      // Optionally filter by class
+      if (classFilter !== "all") {
+        attendanceQuery = query(attendanceQuery, where("classId", "==", classFilter));
+      }
+
+      // Optionally filter by date
+      let records = [];
+      const querySnapshot = await getDocs(attendanceQuery);
+      records = querySnapshot.docs
+        .map(doc => ({ id: doc.id, ...doc.data() }))
+        // Now filter by date in JS (date filtering in Firestore for ranges requires compound indexes)
+        .filter(record => {
+          const recordDate = record.date ? new Date(record.date) : null;
+          const from = fromDate ? new Date(fromDate) : null;
+          const to = toDate ? new Date(toDate) : null;
+          if (from && recordDate && recordDate < from) return false;
+          if (to && recordDate && recordDate > to) return false;
+          return true;
+        });
+      setAttendanceRecords(records);
+      setLoading(false);
+    };
+
+    // Fetch classes
+    const fetchClasses = async () => {
+      const q = query(collection(db, "classes"), where("facultyId", "==", user.uid));
+      const querySnapshot = await getDocs(q);
+      setClasses(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    };
+
+    fetchAttendance();
+    fetchClasses();
+    // Re-fetch attendance when filters change
+  // eslint-disable-next-line
+  }, [user, classFilter, fromDate, toDate]);
 
   const handleExportCSV = async () => {
     try {
@@ -80,7 +115,7 @@ export default function Attendance() {
     }
   };
 
-  if (isLoading) {
+  if (oading) {
     return (
       <div className="p-6">
         <div className="space-y-4">

@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { db, auth } from "../../firebase";
+import { collection, query, where, getDocs } from "firebase/firestore";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,17 +37,37 @@ export default function Students() {
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClass, setSelectedClass] = useState("all");
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const user = auth.currentUser;
 
-  const { data: students, isLoading } = useQuery({
-    queryKey: ['/api/students'],
-    queryFn: () => fetch(`/api/students?facultyId=${user.id}`).then(res => res.json()),
-  });
 
-  const { data: classes } = useQuery({
-    queryKey: ['/api/classes'],
-    queryFn: () => fetch(`/api/classes?facultyId=${user.id}`).then(res => res.json()),
-  });
+  const [students, setStudents] = useState<any[]>([]);
+  const [classes, setClasses] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+
+    setLoading(true);
+
+    // Fetch students
+    const fetchStudents = async () => {
+      const q = query(collection(db, "students"), where("facultyId", "==", user.uid));
+      const querySnapshot = await getDocs(q);
+      setStudents(querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
+      setLoading(false);
+    };
+
+    // Fetch classes
+    const fetchClasses = async () => {
+      const q = query(collection(db, "classes"), where("facultyId", "==", user.uid));
+      const querySnapshot = await getDocs(q);
+      setClasses(querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
+    };
+
+    fetchStudents();
+    fetchClasses();
+  }, [user]);
+
 
   const filteredStudents = students?.filter((student: any) => {
     const matchesSearch = 
@@ -59,7 +82,7 @@ export default function Students() {
     return matchesSearch && matchesClass;
   }) || [];
 
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="p-6">
         <div className="space-y-4">

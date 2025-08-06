@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { db, auth } from "../../firebase"; // adjust path if your Classes.tsx is elsewhere
+import { collection, query, where, getDocs } from "firebase/firestore";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,14 +18,25 @@ import { Link } from "wouter";
 
 export default function Classes() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const user = auth.currentUser;
 
-  const { data: classes, isLoading } = useQuery({
-    queryKey: ['/api/classes'],
-    queryFn: () => fetch(`/api/classes?facultyId=${user.id}`).then(res => res.json()),
-  });
 
-  if (isLoading) {
+  const [classes, setClasses] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+    const fetchClasses = async () => {
+      const q = query(collection(db, "classes"), where("facultyId", "==", user.uid));
+      const querySnapshot = await getDocs(q);
+      setClasses(querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
+      setLoading(false);
+    };
+    fetchClasses();
+  }, [user]);
+
+
+  if (loading) {
     return (
       <div className="p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">

@@ -1,4 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { db, auth } from "../../firebase";
+import { collection, query, where, getDocs } from "firebase/firestore";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -39,18 +42,44 @@ function StatCard({ title, value, icon: Icon, className }: {
   );
 }
 
-export default function Dashboard() {
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
-  
-  const { data: stats, isLoading: statsLoading } = useQuery({
-    queryKey: ['/api/dashboard/stats'],
-    queryFn: () => fetch(`/api/dashboard/stats?facultyId=${user.id}`).then(res => res.json()),
-  });
+  const user = auth.currentUser;
 
-  const { data: classes } = useQuery({
-    queryKey: ['/api/classes'],
-    queryFn: () => fetch(`/api/classes?facultyId=${user.id}`).then(res => res.json()),
-  });
+  const [stats, setStats] = useState<any>({});
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [classes, setClasses] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    setStatsLoading(true);
+
+    const fetchClasses = async () => {
+      const q = query(collection(db, "classes"), where("facultyId", "==", user.uid));
+      const querySnapshot = await getDocs(q);
+      const classArray = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setClasses(classArray);
+
+      setStats({
+        activeClasses: classArray.length,
+        totalStudents: classArray.reduce((acc, cur) => acc + (cur.enrollmentCount || 0), 0),
+        averageAttendance: 
+          classArray.length > 0 
+            ? Math.round(
+                classArray.reduce((acc, cur) => acc + (cur.averageAttendance || 0), 0) / classArray.length
+              )
+            : 0,
+        classesToday: classArray.filter(cls => {
+          // adjust this for your weekday format if needed
+          const today = new Date().toLocaleDateString('en-US', { weekday: 'short' });
+          return cls.days && cls.days.includes(today);
+        }).length,
+      });
+
+      setStatsLoading(false);
+    };
+
+    fetchClasses();
+  }, [user]);
+
 
   if (statsLoading) {
     return (

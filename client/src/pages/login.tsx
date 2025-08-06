@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { GraduationCap, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../../../firebase";
+import { auth } from "../..firebase"; // Adjust path if needed, use "./firebase" if firebase.ts is in src
 
 
 interface LoginProps {
@@ -96,7 +96,7 @@ export default function Login({ onLogin }: LoginProps) {
 
           <div className="mt-6 p-4 bg-muted/50 rounded-lg">
             <p className="text-sm text-muted-foreground mb-2">Demo Credentials:</p>
-            <p className="text-sm font-mono">Username: faculty</p>
+            <p className="text-sm font-mono">Username: faculty@ecample.com</p>
             <p className="text-sm font-mono">Password: password123</p>
           </div>
         </CardContent>

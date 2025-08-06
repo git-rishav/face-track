@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState, useCallback, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,8 +23,8 @@ import {
 import { detectFaces, matchFacesToStudents, type RecognitionMatch } from "@/lib/face-recognition";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
-import { queryClient } from "@/lib/queryClient";
+import { db, auth } from "../../firebase";
+import { collection, query, where, getDocs,addDoc } from "firebase/firestore"
 
 export default function FaceRecognition() {
   const [selectedClassId, setSelectedClassId] = useState<string>("");
@@ -34,40 +34,33 @@ export default function FaceRecognition() {
   
   const { toast } = useToast();
   const location = useGeolocation();
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const user = auth.currentUser;
 
-  const { data: classes } = useQuery({
-    queryKey: ['/api/classes'],
-    queryFn: () => fetch(`/api/classes?facultyId=${user.id}`).then(res => res.json()),
-  });
 
-  const { data: enrollments } = useQuery({
-    queryKey: ['/api/classes', selectedClassId, 'enrollments'],
-    queryFn: () => 
-      selectedClassId 
-        ? fetch(`/api/classes/${selectedClassId}/enrollments`).then(res => res.json())
-        : Promise.resolve([]),
-    enabled: !!selectedClassId,
-  });
+  cconst [classes, setClasses] = useState<any[]>([]);
+    useEffect(() => {
+      if (!user) return;
+      const fetchClasses = async () => {
+        const q = query(collection(db, "classes"), where("facultyId", "==", user.uid));
+        const querySnapshot = await getDocs(q);
+        setClasses(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      };
+      fetchClasses();
+    }, [user]);
 
-  const createAttendanceMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const response = await apiRequest("POST", "/api/attendance", data);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/attendance'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
-    },
-  });
 
-  const createAttendanceEntriesMutation = useMutation({
-    mutationFn: async ({ recordId, entries }: { recordId: string; entries: any[] }) => {
-      const response = await apiRequest("POST", `/api/attendance/${recordId}/entries`, entries);
-      return response.json();
-    },
-  });
+  const [enrollments, setEnrollments] = useState<any[]>([]);
+  useEffect(() => {
+    if (!user || !selectedClassId) return;
+    const fetchEnrollments = async () => {
+      const q = query(collection(db, "enrollments"), where("classId", "==", selectedClassId));
+      const querySnapshot = await getDocs(q);
+      setEnrollments(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    };
+    fetchEnrollments();
+  }, [user, selectedClassId]);
 
+  
   const handleCapturePhoto = useCallback(async (imageData: string) => {
     if (!selectedClassId) {
       toast({
@@ -121,9 +114,11 @@ export default function FaceRecognition() {
       const absentCount = totalStudents - presentCount;
 
       // Create attendance record
-      const attendanceRecord = await createAttendanceMutation.mutateAsync({
+      // Create attendance record in Firestore
+      const attendanceDoc = await addDoc(collection(db, "attendance"), {
         classId: selectedClassId,
-        facultyId: user.id,
+        facultyId: user.uid,
+        date: new Date().toISOString(),
         location: location.latitude && location.longitude 
           ? `${location.latitude.toFixed(6)}, ${location.longitude.toFixed(6)}`
           : selectedClass?.location || 'Unknown',
@@ -133,14 +128,33 @@ export default function FaceRecognition() {
         recognitionData: recognitionResults,
       });
 
-      // Create attendance entries
-      const entries = recognitionResults
-        .filter(r => r.status === 'present')
-        .map(r => ({
-          studentId: r.student.id,
-          status: 'present',
-          confidence: r.confidence,
-        }));
+      // Prepare entries for present and absent students
+      const presentStudents = recognitionResults.filter(r => r.status === 'present');
+      const entries = presentStudents.map(r => ({
+        attendanceId: attendanceDoc.id,
+        studentId: r.student.id,
+        status: 'present',
+        confidence: r.confidence,
+      }));
+
+      if (enrollments) {
+        const presentStudentIds = new Set(presentStudents.map(s => s.student.id));
+        const absentEntries = enrollments
+          .filter((e: any) => !presentStudentIds.has(e.student.id))
+          .map((e: any) => ({
+            attendanceId: attendanceDoc.id,
+            studentId: e.student.id,
+            status: 'absent',
+            confidence: null,
+          }));
+        entries.push(...absentEntries);
+      }
+
+      // Save entries to Firestore
+      for (const entry of entries) {
+        await addDoc(collection(db, "attendanceEntries"), entry);
+      }
+
 
       // Add absent entries for students not detected
       if (enrollments) {
