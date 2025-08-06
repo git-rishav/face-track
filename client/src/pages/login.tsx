@@ -5,47 +5,44 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GraduationCap, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "../firebase"; // Adjust path if needed, use "./firebase" if firebase.ts is in src
+
 
 interface LoginProps {
   onLogin: (user: any) => void;
 }
 
 export default function Login({ onLogin }: LoginProps) {
-  const [username, setUsername] = useState("faculty");
+  const [email, setEmail] = useState(""); // or you can use a demo email if you prefer
+
   const [password, setPassword] = useState("password123");
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username || !password) return;
+    if (!email || !password) return; // (username → email)
 
     setLoading(true);
     try {
-      const response = await apiRequest("POST", "/api/auth/login", {
-        username,
-        password,
-      });
-      
-      const data = await response.json();
-      localStorage.setItem('user', JSON.stringify(data.user));
-      onLogin(data.user);
-      
+      const result = await signInWithEmailAndPassword(auth, email, password);
+      onLogin(result.user); // Firebase user
       toast({
         title: "Login successful",
         description: "Welcome back!",
       });
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Login failed",
-        description: "Invalid username or password",
+        description: error.message || "Invalid email or password",
         variant: "destructive",
       });
     } finally {
       setLoading(false);
     }
   };
+
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -54,22 +51,23 @@ export default function Login({ onLogin }: LoginProps) {
           <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4">
             <GraduationCap className="w-8 h-8 text-primary-foreground" />
           </div>
-          <CardTitle className="text-2xl font-bold">AttendanceHub</CardTitle>
+          <CardTitle className="text-2xl font-bold"> Face-Track </CardTitle>
           <p className="text-muted-foreground">Faculty Portal Login</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="email">Email</Label>
               <Input
-                id="username"
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter your username"
-                data-testid="input-username"
+                id="email"
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="Enter your email"
+                data-testid="input-email"
                 required
               />
+
             </div>
             
             <div className="space-y-2">

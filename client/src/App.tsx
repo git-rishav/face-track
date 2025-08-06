@@ -1,3 +1,6 @@
+import { db } from "../firebase";
+
+
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -33,18 +36,18 @@ function Router() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
+  import { onAuthStateChanged, User } from "firebase/auth";
+  import { auth } from "../firebase"; // use correct path (adjust if needed)
+
+  // Inside Router()...
   useEffect(() => {
-    // Check for existing session/user
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch {
-        localStorage.removeItem('user');
-      }
-    }
-    setLoading(false);
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      setUser(firebaseUser);
+      setLoading(false);
+    });
+    return unsubscribe;
   }, []);
+
 
   if (loading) {
     return (
