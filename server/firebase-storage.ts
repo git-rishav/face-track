@@ -699,9 +699,9 @@ export class FirebaseStorage implements IStorage {
         .slice(0, 5);
       
       sortedClasses.forEach(({ doc: classDoc, data }) => {
-        const classData = { id: classDoc.id, ...data };
+        const classData = { id: classDoc.id, ...data } as Class;
         const timestamp = classData.createdAt instanceof Date ? classData.createdAt : 
-                         classData.createdAt?.seconds ? new Date(classData.createdAt.seconds * 1000) : new Date();
+                         (classData.createdAt as any)?.seconds ? new Date((classData.createdAt as any).seconds * 1000) : new Date();
         
         activities.push({
           id: `class-${classDoc.id}`,
@@ -730,9 +730,9 @@ export class FirebaseStorage implements IStorage {
         .slice(0, 5);
       
       sortedStudents.forEach(({ doc: studentDoc, data }) => {
-        const studentData = { id: studentDoc.id, ...data };
+        const studentData = { id: studentDoc.id, ...data } as Student;
         const timestamp = studentData.createdAt instanceof Date ? studentData.createdAt : 
-                         studentData.createdAt?.seconds ? new Date(studentData.createdAt.seconds * 1000) : new Date();
+                         (studentData.createdAt as any)?.seconds ? new Date((studentData.createdAt as any).seconds * 1000) : new Date();
         
         activities.push({
           id: `student-${studentDoc.id}`,
@@ -762,9 +762,9 @@ export class FirebaseStorage implements IStorage {
       
       const attendanceActivities = await Promise.all(
         sortedAttendance.map(async ({ doc: recordDoc, data }) => {
-          const recordData = { id: recordDoc.id, ...data };
+          const recordData = { id: recordDoc.id, ...data } as AttendanceRecord;
           const timestamp = recordData.date instanceof Date ? recordData.date : 
-                           recordData.date?.seconds ? new Date(recordData.date.seconds * 1000) : new Date();
+                           (recordData.date as any)?.seconds ? new Date((recordData.date as any).seconds * 1000) : new Date();
           
           // Get class info for better description
           let classInfo = '';
@@ -772,7 +772,7 @@ export class FirebaseStorage implements IStorage {
             const classDoc = await getDoc(doc(db, "classes", recordData.classId));
             if (classDoc.exists()) {
               const classData = classDoc.data();
-              classInfo = classData.courseCode || 'Unknown';
+              classInfo = (classData as any).courseCode || 'Unknown';
             }
           } catch (error) {
             console.error("Error getting class info for attendance:", error);

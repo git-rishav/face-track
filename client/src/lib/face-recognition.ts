@@ -27,7 +27,7 @@ export function detectFaces(imageData: string): Promise<FaceRecognitionResult[]>
   return new Promise((resolve) => {
     // Simulate processing time
     setTimeout(() => {
-      // Mock detection results
+      // Mock detection results - for attendance, return multiple faces
       const mockResults: FaceRecognitionResult[] = [
         {
           studentId: 'student-1',
@@ -95,6 +95,24 @@ export function generateFaceData(imageData: string): Promise<string> {
   });
 }
 
+// Mock face detection for student registration (single face)
+function detectSingleFace(imageData: string): Promise<FaceRecognitionResult[]> {
+  return new Promise((resolve) => {
+    // Simulate processing time
+    setTimeout(() => {
+      // For student registration, simulate detecting a single face with high confidence
+      const mockResults: FaceRecognitionResult[] = [
+        {
+          confidence: 94, // Good quality single face
+          boundingBox: { x: 150, y: 100, width: 200, height: 200 }
+        }
+      ];
+      
+      resolve(mockResults);
+    }, 800);
+  });
+}
+
 // Simulate face registration process
 export async function registerStudentFace(imageData: string): Promise<{
   success: boolean;
@@ -102,15 +120,11 @@ export async function registerStudentFace(imageData: string): Promise<{
   error?: string;
 }> {
   try {
-    // Detect faces in the image
-    const faces = await detectFaces(imageData);
+    // Use single face detection for registration
+    const faces = await detectSingleFace(imageData);
     
     if (faces.length === 0) {
       return { success: false, error: "No face detected in the image" };
-    }
-    
-    if (faces.length > 1) {
-      return { success: false, error: "Multiple faces detected. Please ensure only one face is visible" };
     }
     
     const face = faces[0];
