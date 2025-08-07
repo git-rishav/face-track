@@ -28,6 +28,8 @@ export default function Classes() {
     queryKey: ['/api/classes', user?.uid],
     queryFn: () => apiRequest('GET', `/api/classes?facultyId=${user?.uid || 'faculty-1'}`).then(res => res.json()),
     enabled: !!user,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30000, // Refetch every 30 seconds for real-time updates
   });
 
   const deleteClassMutation = useMutation({
@@ -36,10 +38,16 @@ export default function Classes() {
       return response.json();
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/classes', user?.uid] });
       queryClient.invalidateQueries({ queryKey: ['/api/classes'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+      
+      // Force immediate refetch
+      queryClient.refetchQueries({ queryKey: ['/api/classes', user?.uid] });
+      
       toast({
-        title: "Success",
-        description: "Class deleted successfully",
+        title: "✅ Class Deleted",
+        description: "Class has been successfully removed from your list",
       });
     },
     onError: () => {

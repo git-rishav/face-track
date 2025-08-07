@@ -19,6 +19,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { WebcamCapture } from "@/components/ui/webcam-capture";
 import { registerStudentFace } from "@/lib/face-recognition";
+import { auth } from "../../../../firebase";
 import { 
   Camera,
   Upload,
@@ -41,7 +42,8 @@ export default function RegisterStudentModal({ open, onOpenChange }: RegisterStu
   const [processingPhoto, setProcessingPhoto] = useState(false);
   
   const { toast } = useToast();
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const user = auth.currentUser;
+  const facultyId = user?.uid || 'faculty-1';
 
   const form = useForm({
     resolver: zodResolver(insertStudentSchema),
@@ -57,8 +59,8 @@ export default function RegisterStudentModal({ open, onOpenChange }: RegisterStu
   });
 
   const { data: classes } = useQuery({
-    queryKey: ['/api/classes'],
-    queryFn: () => fetch(`/api/classes?facultyId=${user.id}`).then(res => res.json()),
+    queryKey: ['/api/classes', facultyId],
+    queryFn: () => apiRequest('GET', `/api/classes?facultyId=${facultyId}`).then(res => res.json()),
   });
 
   const createStudentMutation = useMutation({
@@ -79,12 +81,18 @@ export default function RegisterStudentModal({ open, onOpenChange }: RegisterStu
         }
       }
       
+      // Invalidate all related queries with better specificity
+      queryClient.invalidateQueries({ queryKey: ['/api/students', facultyId] });
       queryClient.invalidateQueries({ queryKey: ['/api/students'] });
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/classes', facultyId] });
+      
+      // Force refetch immediately to show new data
+      queryClient.refetchQueries({ queryKey: ['/api/students', facultyId] });
       
       toast({
-        title: "Student registered",
-        description: `${newStudent.firstName} ${newStudent.lastName} has been registered successfully`,
+        title: "🎉 Student Registered Successfully!",
+        description: `${newStudent.firstName} ${newStudent.lastName} has been enrolled in ${selectedClasses.length} class(es)`,
       });
       handleClose();
     },

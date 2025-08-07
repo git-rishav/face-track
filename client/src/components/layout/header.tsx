@@ -2,6 +2,15 @@ import { Bell, Settings, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
 import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
 
 const pageInfo = {
   "/": {
@@ -29,8 +38,32 @@ const pageInfo = {
 export default function Header() {
   const { theme, toggleTheme } = useTheme();
   const [location] = useLocation();
+  const { toast } = useToast();
+  const [notifications] = useState([
+    { id: 1, title: "New class created", time: "2 min ago", unread: true },
+    { id: 2, title: "Student registered", time: "1 hour ago", unread: true },
+    { id: 3, title: "Attendance recorded", time: "2 hours ago", unread: false },
+  ]);
   
   const currentPage = pageInfo[location as keyof typeof pageInfo] || pageInfo["/"];
+
+  const handleNotificationClick = () => {
+    // Open notifications panel
+    toast({
+      title: "Notifications",
+      description: "Notifications panel opened",
+    });
+  };
+
+  const handleSettingsClick = () => {
+    // Open settings panel
+    toast({
+      title: "Settings",
+      description: "Settings panel opened",
+    });
+  };
+
+  const unreadCount = notifications.filter(n => n.unread).length;
 
   return (
     <header className="bg-card border-b border-border">
@@ -61,25 +94,80 @@ export default function Header() {
           </Button>
 
           {/* Notifications */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="relative text-muted-foreground hover:text-foreground"
-            data-testid="button-notifications"
-          >
-            <Bell className="w-5 h-5" />
-            <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></span>
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="relative text-muted-foreground hover:text-foreground"
+                data-testid="button-notifications"
+              >
+                <Bell className="w-5 h-5" />
+                {unreadCount > 0 && (
+                  <Badge 
+                    variant="destructive" 
+                    className="absolute -top-1 -right-1 w-5 h-5 rounded-full p-0 flex items-center justify-center text-xs"
+                  >
+                    {unreadCount}
+                  </Badge>
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-80">
+              <div className="p-2">
+                <h3 className="font-semibold mb-2">Notifications</h3>
+                {notifications.map((notification) => (
+                  <DropdownMenuItem
+                    key={notification.id}
+                    className="flex flex-col items-start p-3 cursor-pointer"
+                    onClick={handleNotificationClick}
+                  >
+                    <div className="flex items-start justify-between w-full">
+                      <div className="flex-1">
+                        <p className={`text-sm ${notification.unread ? 'font-medium' : ''}`}>
+                          {notification.title}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {notification.time}
+                        </p>
+                      </div>
+                      {notification.unread && (
+                        <div className="w-2 h-2 bg-blue-500 rounded-full ml-2 mt-1" />
+                      )}
+                    </div>
+                  </DropdownMenuItem>
+                ))}
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {/* Settings */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:text-foreground"
-            data-testid="button-settings"
-          >
-            <Settings className="w-5 h-5" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground hover:text-foreground"
+                data-testid="button-settings"
+              >
+                <Settings className="w-5 h-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleSettingsClick}>
+                Account Settings
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleSettingsClick}>
+                Notification Settings
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleSettingsClick}>
+                Privacy Settings
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleSettingsClick}>
+                Help & Support
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </header>

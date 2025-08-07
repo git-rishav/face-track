@@ -16,6 +16,7 @@ import { insertClassSchema } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { auth } from "../../../../firebase";
 import { z } from "zod";
 
 const days = [
@@ -36,12 +37,13 @@ interface CreateClassModalProps {
 export default function CreateClassModal({ open, onOpenChange }: CreateClassModalProps) {
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const { toast } = useToast();
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const user = auth.currentUser;
+  const facultyId = user?.uid || 'faculty-1';
 
   const form = useForm({
     resolver: zodResolver(insertClassSchema),
     defaultValues: {
-      facultyId: user.id,
+      facultyId: facultyId,
       name: "",
       courseCode: "",
       section: "",
@@ -59,12 +61,18 @@ export default function CreateClassModal({ open, onOpenChange }: CreateClassModa
       const response = await apiRequest("POST", "/api/classes", data);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (newClass) => {
+      // Invalidate all related queries with better specificity
+      queryClient.invalidateQueries({ queryKey: ['/api/classes', facultyId] });
       queryClient.invalidateQueries({ queryKey: ['/api/classes'] });
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+      
+      // Force refetch immediately to show new data
+      queryClient.refetchQueries({ queryKey: ['/api/classes', facultyId] });
+      
       toast({
-        title: "Class created",
-        description: "Your new class has been created successfully",
+        title: "✅ Class Created Successfully!",
+        description: `${newClass.courseCode} - ${newClass.name} has been added to your classes`,
       });
       handleClose();
     },

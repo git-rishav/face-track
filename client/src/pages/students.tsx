@@ -46,12 +46,15 @@ export default function Students() {
     queryKey: ['/api/students', user?.uid],
     queryFn: () => apiRequest('GET', `/api/students?facultyId=${user?.uid || 'faculty-1'}`).then(res => res.json()),
     enabled: !!user,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30000, // Refetch every 30 seconds for real-time updates
   });
 
   const { data: classes } = useQuery({
     queryKey: ['/api/classes', user?.uid],
     queryFn: () => apiRequest('GET', `/api/classes?facultyId=${user?.uid || 'faculty-1'}`).then(res => res.json()),
     enabled: !!user,
+    refetchOnWindowFocus: true,
   });
 
   const deleteStudentMutation = useMutation({
@@ -60,10 +63,16 @@ export default function Students() {
       return response.json();
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/students', user?.uid] });
       queryClient.invalidateQueries({ queryKey: ['/api/students'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+      
+      // Force immediate refetch
+      queryClient.refetchQueries({ queryKey: ['/api/students', user?.uid] });
+      
       toast({
-        title: "Success",
-        description: "Student deleted successfully",
+        title: "✅ Student Deleted",
+        description: "Student has been successfully removed from your list",
       });
     },
     onError: () => {

@@ -49,12 +49,15 @@ export default function Dashboard() {
     queryKey: ['/api/dashboard/stats', user?.uid],
     queryFn: () => apiRequest('GET', `/api/dashboard/stats?facultyId=${user?.uid || 'faculty-1'}`).then(res => res.json()),
     enabled: !!user,
+    refetchOnWindowFocus: true,
+    refetchInterval: 60000, // Refetch stats every minute
   });
 
   const { data: classes } = useQuery({
     queryKey: ['/api/classes', user?.uid],
     queryFn: () => apiRequest('GET', `/api/classes?facultyId=${user?.uid || 'faculty-1'}`).then(res => res.json()),
     enabled: !!user,
+    refetchOnWindowFocus: true,
   });
 
 

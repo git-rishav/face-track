@@ -423,10 +423,11 @@ export class FirebaseStorage implements IStorage {
   ): Promise<AttendanceRecordWithDetails[]> {
     try {
       const attendanceRef = collection(db, "attendanceRecords");
-      let q = query(attendanceRef, where("facultyId", "==", facultyId), orderBy("date", "desc"));
+      // Use simple query to avoid composite index requirement
+      let q = query(attendanceRef, where("facultyId", "==", facultyId));
       
       if (filters?.classId) {
-        q = query(attendanceRef, where("facultyId", "==", facultyId), where("classId", "==", filters.classId), orderBy("date", "desc"));
+        q = query(attendanceRef, where("facultyId", "==", facultyId), where("classId", "==", filters.classId));
       }
       
       const querySnapshot = await getDocs(q);
@@ -592,7 +593,7 @@ export class FirebaseStorage implements IStorage {
         totalStudents = studentIds.size;
       }
       
-      // Calculate average attendance
+      // Calculate average attendance - Fix Firebase index issue by using simple query
       const attendanceRef = collection(db, "attendanceRecords");
       const attendanceQuery = query(attendanceRef, where("facultyId", "==", facultyId));
       const attendanceSnapshot = await getDocs(attendanceQuery);
@@ -608,19 +609,26 @@ export class FirebaseStorage implements IStorage {
         averageAttendance = totalAttendance / records.length;
       }
       
-      // Calculate classes today (simplified - you can enhance this based on schedule)
+      // Calculate classes today - use simple query without composite index
       const today = new Date();
       const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
       const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
       
-      const todayAttendanceQuery = query(
-        attendanceRef,
-        where("facultyId", "==", facultyId),
-        where("date", ">=", Timestamp.fromDate(todayStart)),
-        where("date", "<", Timestamp.fromDate(todayEnd))
-      );
+      // Use simple query without composite index to avoid Firebase index error
+      const todayAttendanceQuery = query(attendanceRef, where("facultyId", "==", facultyId));
       const todayAttendanceSnapshot = await getDocs(todayAttendanceQuery);
-      const classesToday = todayAttendanceSnapshot.size;
+      
+      // Filter by date in memory to avoid composite index requirement
+      const todayRecords = todayAttendanceSnapshot.docs.filter(doc => {
+        const data = doc.data();
+        if (data.date) {
+          const recordDate = data.date instanceof Date ? data.date : new Date((data.date as any).seconds * 1000);
+          return recordDate >= todayStart && recordDate < todayEnd;
+        }
+        return false;
+      });
+      
+      const classesToday = todayRecords.length;
       
       return {
         activeClasses,
