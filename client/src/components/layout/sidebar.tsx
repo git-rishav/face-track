@@ -11,6 +11,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { auth } from "../../../../firebase";
+import { apiRequest } from "@/lib/queryClient";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: BarChart3 },
@@ -22,6 +25,16 @@ const navigation = [
 
 export default function Sidebar() {
   const [location] = useLocation();
+  const user = auth.currentUser;
+  const userId = user?.uid || 'faculty-1';
+
+  // Fetch current user details
+  const { data: userDetails } = useQuery({
+    queryKey: ['/api/users', userId],
+    queryFn: () => apiRequest('GET', `/api/users/${userId}`).then(res => res.json()),
+    enabled: !!userId,
+    refetchOnWindowFocus: true,
+  });
 
   const handleLogout = () => {
     localStorage.removeItem('user');
@@ -53,10 +66,10 @@ export default function Sidebar() {
           </Avatar>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-foreground truncate" data-testid="text-user-name">
-              Dr. Sarah Johnson
+              {userDetails?.name || 'Dr. Sarah Johnson'}
             </p>
             <p className="text-xs text-muted-foreground truncate">
-              Computer Science
+              {userDetails?.department || 'Computer Science'}
             </p>
           </div>
         </div>

@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
-import { db, auth } from "../../../firebase"; // adjust path if needed
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { useState } from "react";
+import { auth } from "../../../firebase";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,89 +43,56 @@ export default function Attendance() {
   const user = auth.currentUser;
 
 
-  const [attendanceRecords, setAttendanceRecords] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [classes, setClasses] = useState<any[]>([]);
+  const userId = user?.uid || 'faculty-1';
 
-  useEffect(() => {
-    if (!user) return;
-    setLoading(true);
+  // Build API query parameters
+  const getQueryParams = () => {
+    const params = new URLSearchParams({ facultyId: userId });
+    if (classFilter !== 'all') params.append('classId', classFilter);
+    if (fromDate) params.append('fromDate', fromDate);
+    if (toDate) params.append('toDate', toDate);
+    return params.toString();
+  };
 
-    // Fetch attendance records
-    const fetchAttendance = async () => {
-      let attendanceQuery = query(
-        collection(db, "attendance"),
-        where("facultyId", "==", user.uid)
-      );
+  // Fetch attendance records using API
+  const { data: attendanceRecords, isLoading: loading } = useQuery({
+    queryKey: ['/api/attendance', userId, classFilter, fromDate, toDate],
+    queryFn: () => apiRequest('GET', `/api/attendance?${getQueryParams()}`).then(res => res.json()),
+    enabled: !!userId,
+    refetchOnWindowFocus: true,
+  });
 
-      // Optionally filter by class
-      if (classFilter !== "all") {
-        attendanceQuery = query(attendanceQuery, where("classId", "==", classFilter));
-      }
-
-      // Optionally filter by date
-      let records = [];
-      const querySnapshot = await getDocs(attendanceQuery);
-      records = querySnapshot.docs
-        .map(doc => ({ id: doc.id, ...doc.data() }))
-        // Now filter by date in JS (date filtering in Firestore for ranges requires compound indexes)
-        .filter((record: any) => {
-          const recordDate = record.date ? new Date(record.date) : null;
-          const from = fromDate ? new Date(fromDate) : null;
-          const to = toDate ? new Date(toDate) : null;
-          if (from && recordDate && recordDate < from) return false;
-          if (to && recordDate && recordDate > to) return false;
-          return true;
-        });
-      setAttendanceRecords(records);
-      setLoading(false);
-    };
-
-    // Fetch classes
-    const fetchClasses = async () => {
-      const q = query(collection(db, "classes"), where("facultyId", "==", user?.uid));
-      const querySnapshot = await getDocs(q);
-      setClasses(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    };
-
-    fetchAttendance();
-    fetchClasses();
-    // Re-fetch attendance when filters change
-  // eslint-disable-next-line
-  }, [user, classFilter, fromDate, toDate]);
+  // Fetch classes using API
+  const { data: classes } = useQuery({
+    queryKey: ['/api/classes', userId],
+    queryFn: () => apiRequest('GET', `/api/classes?facultyId=${userId}`).then(res => res.json()),
+    enabled: !!userId,
+  });
 
   const handleExportCSV = async () => {
     try {
-      // Create CSV content
-      const csvContent = attendanceRecords.map((record: any) => {
-        const classData = classes.find((c: any) => c.id === record.classId);
-        return [
-          new Date(record.date).toLocaleDateString(),
-          classData?.courseCode || 'Unknown',
-          record.presentCount || 0,
-          record.totalStudents || 0,
-          `${Math.round(((record.presentCount || 0) / (record.totalStudents || 1)) * 100)}%`
-        ].join(',');
-      });
+      // Use the server CSV export endpoint for better data formatting
+      const queryParams = getQueryParams();
+      const response = await fetch(`/api/attendance/export/csv?${queryParams}`);
       
-      const csvHeader = 'Date,Class,Present,Total,Attendance Rate\n';
-      const csvData = csvHeader + csvContent.join('\n');
+      if (!response.ok) {
+        throw new Error('Export failed');
+      }
       
-      // Download CSV
-      const blob = new Blob([csvData], { type: 'text/csv' });
+      const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.style.display = 'none';
       a.href = url;
-      a.download = 'attendance-report.csv';
+      a.download = `attendance-report-${new Date().toISOString().split('T')[0]}.csv`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
       
       toast({
-        title: "Export successful",
-        description: "Attendance data has been downloaded as CSV",
+        title: "✅ Export Successful!",
+        description: "Detailed attendance report with student data has been downloaded",
       });
     } catch (error) {
       toast({
@@ -236,8 +204,8 @@ export default function Attendance() {
             
             <div className="flex items-end">
               <Button 
-                className="w-full"
-                onClick={() => window.location.reload()} // Simple filter refresh
+                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
+                onClick={() => {/* Filters are automatically applied through React Query */}}
                 data-testid="button-apply-filters"
               >
                 Apply Filters

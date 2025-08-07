@@ -1,4 +1,4 @@
-import { Bell, Settings, Moon, Sun } from "lucide-react";
+import { Bell, Settings, Moon, Sun, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
 import { useLocation } from "wouter";
@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import AccountDetailsModal from "@/components/modals/account-details-modal";
 
 const pageInfo = {
   "/": {
@@ -39,6 +40,7 @@ export default function Header() {
   const { theme, toggleTheme } = useTheme();
   const [location] = useLocation();
   const { toast } = useToast();
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [notifications] = useState([
     { id: 1, title: "New class created", time: "2 min ago", unread: true },
     { id: 2, title: "Student registered", time: "1 hour ago", unread: true },
@@ -55,12 +57,8 @@ export default function Header() {
     });
   };
 
-  const handleSettingsClick = () => {
-    // Open settings panel
-    toast({
-      title: "Settings",
-      description: "Settings panel opened",
-    });
+  const handleAccountDetailsClick = () => {
+    setAccountModalOpen(true);
   };
 
   const unreadCount = notifications.filter(n => n.unread).length;
@@ -154,22 +152,24 @@ export default function Header() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleSettingsClick}>
-                Account Settings
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleSettingsClick}>
-                Notification Settings
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleSettingsClick}>
-                Privacy Settings
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleSettingsClick}>
-                Help & Support
+              <DropdownMenuItem 
+                onClick={handleAccountDetailsClick}
+                className="cursor-pointer"
+                data-testid="menu-account-details"
+              >
+                <User className="w-4 h-4 mr-2" />
+                Account Details
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
+      
+      {/* Account Details Modal */}
+      <AccountDetailsModal 
+        open={accountModalOpen} 
+        onOpenChange={setAccountModalOpen} 
+      />
     </header>
   );
 }

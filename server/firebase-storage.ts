@@ -96,6 +96,22 @@ export class FirebaseStorage implements IStorage {
     }
   }
 
+  async updateUser(id: string, userData: Partial<InsertUser>): Promise<User | undefined> {
+    try {
+      const userRef = doc(db, "users", id);
+      await updateDoc(userRef, userData);
+      
+      const updatedDoc = await getDoc(userRef);
+      if (updatedDoc.exists()) {
+        return { id: updatedDoc.id, ...updatedDoc.data() } as User;
+      }
+      return undefined;
+    } catch (error) {
+      console.error("Error updating user:", error);
+      return undefined;
+    }
+  }
+
   async getClasses(facultyId: string): Promise<ClassWithStats[]> {
     try {
       const classesRef = collection(db, "classes");
@@ -667,13 +683,23 @@ export class FirebaseStorage implements IStorage {
         data?: any;
       }> = [];
 
-      // Get recent classes created by this faculty
+      // Get recent classes created by this faculty (avoid composite index)
       const classesRef = collection(db, "classes");
-      const classesQuery = query(classesRef, where("facultyId", "==", facultyId), orderBy("createdAt", "desc"));
+      const classesQuery = query(classesRef, where("facultyId", "==", facultyId));
       const classesSnapshot = await getDocs(classesQuery);
       
-      classesSnapshot.docs.slice(0, 5).forEach(classDoc => {
-        const classData = { id: classDoc.id, ...classDoc.data() };
+      // Sort by creation date in memory and take only recent ones
+      const sortedClasses = classesSnapshot.docs
+        .map(doc => ({ doc, data: doc.data() }))
+        .sort((a, b) => {
+          const aTime = a.data.createdAt?.seconds || 0;
+          const bTime = b.data.createdAt?.seconds || 0;
+          return bTime - aTime;
+        })
+        .slice(0, 5);
+      
+      sortedClasses.forEach(({ doc: classDoc, data }) => {
+        const classData = { id: classDoc.id, ...data };
         const timestamp = classData.createdAt instanceof Date ? classData.createdAt : 
                          classData.createdAt?.seconds ? new Date(classData.createdAt.seconds * 1000) : new Date();
         
@@ -688,13 +714,23 @@ export class FirebaseStorage implements IStorage {
         });
       });
 
-      // Get recent students registered
+      // Get recent students registered (avoid composite index)
       const studentsRef = collection(db, "students");
-      const studentsQuery = query(studentsRef, orderBy("createdAt", "desc"));
+      const studentsQuery = query(studentsRef);
       const studentsSnapshot = await getDocs(studentsQuery);
       
-      studentsSnapshot.docs.slice(0, 5).forEach(studentDoc => {
-        const studentData = { id: studentDoc.id, ...studentDoc.data() };
+      // Sort by creation date in memory and take only recent ones
+      const sortedStudents = studentsSnapshot.docs
+        .map(doc => ({ doc, data: doc.data() }))
+        .sort((a, b) => {
+          const aTime = a.data.createdAt?.seconds || 0;
+          const bTime = b.data.createdAt?.seconds || 0;
+          return bTime - aTime;
+        })
+        .slice(0, 5);
+      
+      sortedStudents.forEach(({ doc: studentDoc, data }) => {
+        const studentData = { id: studentDoc.id, ...data };
         const timestamp = studentData.createdAt instanceof Date ? studentData.createdAt : 
                          studentData.createdAt?.seconds ? new Date(studentData.createdAt.seconds * 1000) : new Date();
         
@@ -709,14 +745,24 @@ export class FirebaseStorage implements IStorage {
         });
       });
 
-      // Get recent attendance records
+      // Get recent attendance records (avoid composite index)
       const attendanceRef = collection(db, "attendanceRecords");
-      const attendanceQuery = query(attendanceRef, where("facultyId", "==", facultyId), orderBy("date", "desc"));
+      const attendanceQuery = query(attendanceRef, where("facultyId", "==", facultyId));
       const attendanceSnapshot = await getDocs(attendanceQuery);
       
+      // Sort by date in memory and take only recent ones
+      const sortedAttendance = attendanceSnapshot.docs
+        .map(doc => ({ doc, data: doc.data() }))
+        .sort((a, b) => {
+          const aTime = a.data.date?.seconds || 0;
+          const bTime = b.data.date?.seconds || 0;
+          return bTime - aTime;
+        })
+        .slice(0, 5);
+      
       const attendanceActivities = await Promise.all(
-        attendanceSnapshot.docs.slice(0, 5).map(async (recordDoc) => {
-          const recordData = { id: recordDoc.id, ...recordDoc.data() };
+        sortedAttendance.map(async ({ doc: recordDoc, data }) => {
+          const recordData = { id: recordDoc.id, ...data };
           const timestamp = recordData.date instanceof Date ? recordData.date : 
                            recordData.date?.seconds ? new Date(recordData.date.seconds * 1000) : new Date();
           
