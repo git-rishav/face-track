@@ -17,6 +17,7 @@ import {
   Plus,
   Download
 } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
 import { Link } from "wouter";
 
 function StatCard({ title, value, icon: Icon, className }: {
@@ -58,6 +59,14 @@ export default function Dashboard() {
     queryFn: () => apiRequest('GET', `/api/classes?facultyId=${user?.uid || 'faculty-1'}`).then(res => res.json()),
     enabled: !!user,
     refetchOnWindowFocus: true,
+  });
+
+  const { data: recentActivities, isLoading: activitiesLoading } = useQuery({
+    queryKey: ['/api/dashboard/recent-activities', user?.uid],
+    queryFn: () => apiRequest('GET', `/api/dashboard/recent-activities?facultyId=${user?.uid || 'faculty-1'}`).then(res => res.json()),
+    enabled: !!user,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30000, // Refetch every 30 seconds for real-time updates
   });
 
 
@@ -120,38 +129,68 @@ export default function Dashboard() {
             <h3 className="text-xl font-bold">Recent Activity</h3>
           </div>
           <CardContent className="p-6 space-y-6">
-            <div className="flex items-start space-x-4">
-              <div className="w-10 h-10 bg-blue-50 dark:bg-blue-900/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                <ClipboardCheck className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            {activitiesLoading ? (
+              <div className="space-y-4">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="flex items-start space-x-4 animate-pulse">
+                    <div className="w-10 h-10 bg-muted rounded-lg flex-shrink-0"></div>
+                    <div className="flex-1 space-y-2">
+                      <div className="w-3/4 h-4 bg-muted rounded"></div>
+                      <div className="w-1/2 h-3 bg-muted rounded"></div>
+                      <div className="w-1/4 h-3 bg-muted rounded"></div>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium">Attendance recorded for CS101</p>
-                <p className="text-sm text-muted-foreground">28 out of 30 students present</p>
-                <p className="text-xs text-muted-foreground mt-1">2 hours ago</p>
+            ) : recentActivities && recentActivities.length > 0 ? (
+              recentActivities.map((activity: any) => {
+                const getActivityIcon = (iconName: string) => {
+                  switch(iconName) {
+                    case 'GraduationCap': return GraduationCap;
+                    case 'UserPlus': return UserPlus;
+                    case 'ClipboardCheck': return ClipboardCheck;
+                    default: return ClipboardCheck;
+                  }
+                };
+                
+                const getActivityColor = (type: string) => {
+                  switch(type) {
+                    case 'class_created': return 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400';
+                    case 'student_registered': return 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400';
+                    case 'attendance_recorded': return 'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400';
+                    default: return 'bg-gray-50 dark:bg-gray-900/20 text-gray-600 dark:text-gray-400';
+                  }
+                };
+                
+                const IconComponent = getActivityIcon(activity.icon);
+                const activityDate = new Date(activity.timestamp);
+                
+                return (
+                  <div key={activity.id} className="flex items-start space-x-4">
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${getActivityColor(activity.type)}`}>
+                      <IconComponent className="w-5 h-5" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium" data-testid={`activity-${activity.type}-title`}>
+                        {activity.title}
+                      </p>
+                      <p className="text-sm text-muted-foreground" data-testid={`activity-${activity.type}-description`}>
+                        {activity.description}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1" data-testid={`activity-${activity.type}-time`}>
+                        {formatDistanceToNow(activityDate, { addSuffix: true })}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="text-center py-8">
+                <ClipboardCheck className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                <p className="text-muted-foreground">No recent activities</p>
+                <p className="text-sm text-muted-foreground">Start by creating classes and registering students</p>
               </div>
-            </div>
-
-            <div className="flex items-start space-x-4">
-              <div className="w-10 h-10 bg-green-50 dark:bg-green-900/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                <UserPlus className="w-5 h-5 text-green-600 dark:text-green-400" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium">New student registered</p>
-                <p className="text-sm text-muted-foreground">Alex Thompson joined CS102</p>
-                <p className="text-xs text-muted-foreground mt-1">4 hours ago</p>
-              </div>
-            </div>
-
-            <div className="flex items-start space-x-4">
-              <div className="w-10 h-10 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                <TriangleAlert className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium">Low attendance alert</p>
-                <p className="text-sm text-muted-foreground">CS205 has attendance below 70%</p>
-                <p className="text-xs text-muted-foreground mt-1">1 day ago</p>
-              </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 

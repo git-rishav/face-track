@@ -48,6 +48,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Recent activities
+  app.get("/api/dashboard/recent-activities", async (req, res) => {
+    try {
+      const facultyId = req.query.facultyId as string;
+      if (!facultyId) {
+        return res.status(400).json({ message: "Faculty ID is required" });
+      }
+
+      const activities = await storage.getRecentActivities(facultyId);
+      res.json(activities);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch recent activities" });
+    }
+  });
+
   // Classes routes
   app.get("/api/classes", async (req, res) => {
     try {

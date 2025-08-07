@@ -55,6 +55,17 @@ export interface IStorage {
     averageAttendance: number;
     classesToday: number;
   }>;
+  
+  // Recent activities
+  getRecentActivities(facultyId: string): Promise<Array<{
+    id: string;
+    type: 'class_created' | 'student_registered' | 'attendance_recorded';
+    title: string;
+    description: string;
+    timestamp: Date;
+    icon: string;
+    data?: any;
+  }>>;
 }
 
 export class MemStorage implements IStorage {
@@ -491,6 +502,85 @@ export class MemStorage implements IStorage {
       averageAttendance: Math.round(averageAttendance * 10) / 10,
       classesToday,
     };
+  }
+
+  async getRecentActivities(facultyId: string): Promise<Array<{
+    id: string;
+    type: 'class_created' | 'student_registered' | 'attendance_recorded';
+    title: string;
+    description: string;
+    timestamp: Date;
+    icon: string;
+    data?: any;
+  }>> {
+    const activities: Array<{
+      id: string;
+      type: 'class_created' | 'student_registered' | 'attendance_recorded';
+      title: string;
+      description: string;
+      timestamp: Date;
+      icon: string;
+      data?: any;
+    }> = [];
+
+    // Get recent classes created by this faculty
+    const recentClasses = Array.from(this.classes.values())
+      .filter(cls => cls.facultyId === facultyId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 5);
+
+    recentClasses.forEach(cls => {
+      activities.push({
+        id: `class-${cls.id}`,
+        type: 'class_created',
+        title: 'New class created',
+        description: `${cls.courseCode} - ${cls.name}`,
+        timestamp: cls.createdAt,
+        icon: 'GraduationCap',
+        data: cls
+      });
+    });
+
+    // Get recent students registered
+    const recentStudents = Array.from(this.students.values())
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 5);
+
+    recentStudents.forEach(student => {
+      activities.push({
+        id: `student-${student.id}`,
+        type: 'student_registered',
+        title: 'New student registered',
+        description: `${student.firstName} ${student.lastName} (${student.studentId})`,
+        timestamp: student.createdAt,
+        icon: 'UserPlus',
+        data: student
+      });
+    });
+
+    // Get recent attendance records
+    const recentAttendance = Array.from(this.attendanceRecords.values())
+      .filter(record => record.facultyId === facultyId)
+      .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
+      .slice(0, 5);
+
+    recentAttendance.forEach(record => {
+      const cls = this.classes.get(record.classId);
+      activities.push({
+        id: `attendance-${record.id}`,
+        type: 'attendance_recorded',
+        title: 'Attendance recorded',
+        description: `${cls?.courseCode || 'Unknown'} - ${record.presentCount || 0} present out of ${record.totalStudents || 0}`,
+        timestamp: record.date || new Date(),
+        icon: 'ClipboardCheck',
+        data: record
+      });
+    });
+
+    // Sort all activities by timestamp (most recent first) and return top 10
+    return activities
+      .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
+      .slice(0, 10);
   }
 }
 

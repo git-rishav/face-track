@@ -646,4 +646,113 @@ export class FirebaseStorage implements IStorage {
       };
     }
   }
+
+  async getRecentActivities(facultyId: string): Promise<Array<{
+    id: string;
+    type: 'class_created' | 'student_registered' | 'attendance_recorded';
+    title: string;
+    description: string;
+    timestamp: Date;
+    icon: string;
+    data?: any;
+  }>> {
+    try {
+      const activities: Array<{
+        id: string;
+        type: 'class_created' | 'student_registered' | 'attendance_recorded';
+        title: string;
+        description: string;
+        timestamp: Date;
+        icon: string;
+        data?: any;
+      }> = [];
+
+      // Get recent classes created by this faculty
+      const classesRef = collection(db, "classes");
+      const classesQuery = query(classesRef, where("facultyId", "==", facultyId), orderBy("createdAt", "desc"));
+      const classesSnapshot = await getDocs(classesQuery);
+      
+      classesSnapshot.docs.slice(0, 5).forEach(classDoc => {
+        const classData = { id: classDoc.id, ...classDoc.data() };
+        const timestamp = classData.createdAt instanceof Date ? classData.createdAt : 
+                         classData.createdAt?.seconds ? new Date(classData.createdAt.seconds * 1000) : new Date();
+        
+        activities.push({
+          id: `class-${classDoc.id}`,
+          type: 'class_created',
+          title: 'New class created',
+          description: `${classData.courseCode} - ${classData.name}`,
+          timestamp,
+          icon: 'GraduationCap',
+          data: classData
+        });
+      });
+
+      // Get recent students registered
+      const studentsRef = collection(db, "students");
+      const studentsQuery = query(studentsRef, orderBy("createdAt", "desc"));
+      const studentsSnapshot = await getDocs(studentsQuery);
+      
+      studentsSnapshot.docs.slice(0, 5).forEach(studentDoc => {
+        const studentData = { id: studentDoc.id, ...studentDoc.data() };
+        const timestamp = studentData.createdAt instanceof Date ? studentData.createdAt : 
+                         studentData.createdAt?.seconds ? new Date(studentData.createdAt.seconds * 1000) : new Date();
+        
+        activities.push({
+          id: `student-${studentDoc.id}`,
+          type: 'student_registered',
+          title: 'New student registered',
+          description: `${studentData.firstName} ${studentData.lastName} (${studentData.studentId})`,
+          timestamp,
+          icon: 'UserPlus',
+          data: studentData
+        });
+      });
+
+      // Get recent attendance records
+      const attendanceRef = collection(db, "attendanceRecords");
+      const attendanceQuery = query(attendanceRef, where("facultyId", "==", facultyId), orderBy("date", "desc"));
+      const attendanceSnapshot = await getDocs(attendanceQuery);
+      
+      const attendanceActivities = await Promise.all(
+        attendanceSnapshot.docs.slice(0, 5).map(async (recordDoc) => {
+          const recordData = { id: recordDoc.id, ...recordDoc.data() };
+          const timestamp = recordData.date instanceof Date ? recordData.date : 
+                           recordData.date?.seconds ? new Date(recordData.date.seconds * 1000) : new Date();
+          
+          // Get class info for better description
+          let classInfo = '';
+          try {
+            const classDoc = await getDoc(doc(db, "classes", recordData.classId));
+            if (classDoc.exists()) {
+              const classData = classDoc.data();
+              classInfo = classData.courseCode || 'Unknown';
+            }
+          } catch (error) {
+            console.error("Error getting class info for attendance:", error);
+          }
+          
+          return {
+            id: `attendance-${recordDoc.id}`,
+            type: 'attendance_recorded' as const,
+            title: 'Attendance recorded',
+            description: `${classInfo} - ${recordData.presentCount || 0} present out of ${recordData.totalStudents || 0}`,
+            timestamp,
+            icon: 'ClipboardCheck',
+            data: recordData
+          };
+        })
+      );
+
+      activities.push(...attendanceActivities);
+
+      // Sort all activities by timestamp (most recent first) and return top 10
+      return activities
+        .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
+        .slice(0, 10);
+    } catch (error) {
+      console.error("Error getting recent activities:", error);
+      return [];
+    }
+  }
 }
